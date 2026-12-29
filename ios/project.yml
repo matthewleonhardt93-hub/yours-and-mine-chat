@@ -1,0 +1,20 @@
+name: YoursAndMine
+options:
+  bundleIdPrefix: com.yoursandmine
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  YoursAndMine:
+    type: application
+    platform: iOS
+    sources:
+      - path: YoursAndMine
+    settings:
+      base:
+        INFOPLIST_FILE: YoursAndMine/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.yoursandmine.chat
+        PRODUCT_NAME: YoursAndMine
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
