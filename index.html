@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#210b16">
+  <title>Yours &amp; Mine</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #210b16; color: #fff3f7 }
+    body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    header { padding: 22px 22px 17px; border-bottom: 1px solid #593043; background: #2b101e }
+    .eyebrow { color: #e6a7bf; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase }
+    h1 { font-size: 29px; letter-spacing: -.055em; margin: 5px 0 3px; font-weight: 700 }
+    header p { margin: 0; color: #d5afbf; font-size: 13px }
+    main { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .empty { margin: auto; text-align: center; max-width: 290px; color: #d5afbf; line-height: 1.5 }
+    .empty strong { display: block; color: #fff3f7; font-size: 21px; margin-bottom: 6px }
+    article { align-self: flex-end; max-width: 85%; background: #69314c; border: 1px solid #81405e; border-radius: 18px 18px 4px 18px; padding: 12px 15px; overflow-wrap: anywhere; }
+    article p { white-space: pre-wrap; margin: 0; line-height: 1.45 }
+    article footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; font-size: 11px; color: #e5c4d1 }
+    button, textarea { font: inherit }
+    button { cursor: pointer; border: 0; color: inherit }
+    article button { background: transparent; text-decoration: underline; font-size: 12px; padding: 3px }
+    form { padding: 12px 16px 14px; border-top: 1px solid #593043; display: flex; gap: 9px; align-items: flex-end; background: #2b101e }
+    textarea { flex: 1; min-width: 0; max-height: 140px; resize: none; border: 1px solid #744459; border-radius: 18px; padding: 12px 14px; background: #210b16; color: #fff3f7; font-size: 16px; outline-color: #efadc5 }
+    form button { background: #f2abc5; color: #321020; border-radius: 18px; padding: 12px 17px; font-weight: 700 }
+    form button:disabled { opacity: .45; cursor: default }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Your conversation space</div>
+    <h1>Yours &amp; Mine</h1>
+    <p>Messages stay on this device. Share them by text.</p>
+  </header>
+  <main id="messages" aria-live="polite"></main>
+  <form id="composer">
+    <textarea id="message" rows="1" placeholder="Write a message…" aria-label="Message"></textarea>
+    <button id="save" type="submit" disabled>Save</button>
+  </form>
+  <script>
+    const list = document.getElementById('messages');
+    const input = document.getElementById('message');
+    const save = document.getElementById('save');
+    const key = 'yours-and-mine-messages-v1';
+    let messages = [];
+    try { messages = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+    if (!Array.isArray(messages)) messages = [];
+    function persist() {
+      try { localStorage.setItem(key, JSON.stringify(messages)); }
+      catch (_) { alert('Message history could not be saved on this device.'); }
+    }
+    function render() {
+      list.replaceChildren();
+      if (!messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        const title = document.createElement('strong');
+        title.textContent = 'Start a conversation';
+        empty.append(title, 'Write a message below, then tap Share to send it through Messages.');
+        list.append(empty);
+      }
+      messages.forEach(item => {
+        const bubble = document.createElement('article');
+        const body = document.createElement('p');
+        body.textContent = item.text;
+        const footer = document.createElement('footer');
+        const time = document.createElement('span');
+        time.textContent = new Date(item.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+        const share = document.createElement('button');
+        share.type = 'button';
+        share.textContent = 'Share by SMS';
+        share.addEventListener('click', () => { location.href = 'sms:&body=' + encodeURIComponent(item.text); });
+        footer.append(time, share);
+        bubble.append(body, footer);
+        list.append(bubble);
+      });
+      list.scrollTop = list.scrollHeight;
+    }
+    input.addEventListener('input', () => {
+      save.disabled = !input.value.trim();
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    });
+    document.getElementById('composer').addEventListener('submit', event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      messages.push({ text, date: new Date().toISOString() });
+      persist();
+      input.value = '';
+      input.style.height = '';
+      save.disabled = true;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
