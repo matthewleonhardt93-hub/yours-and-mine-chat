@@ -1,100 +1,250 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#210b16">
-  <title>Yours &amp; Mine</title>
-  <style>
-    * { box-sizing: border-box }
-    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #210b16; color: #fff3f7 }
-    body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-    header { padding: 22px 22px 17px; border-bottom: 1px solid #593043; background: #2b101e }
-    .eyebrow { color: #e6a7bf; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase }
-    h1 { font-size: 29px; letter-spacing: -.055em; margin: 5px 0 3px; font-weight: 700 }
-    header p { margin: 0; color: #d5afbf; font-size: 13px }
-    main { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 12px; }
-    .empty { margin: auto; text-align: center; max-width: 290px; color: #d5afbf; line-height: 1.5 }
-    .empty strong { display: block; color: #fff3f7; font-size: 21px; margin-bottom: 6px }
-    article { align-self: flex-end; max-width: 85%; background: #69314c; border: 1px solid #81405e; border-radius: 18px 18px 4px 18px; padding: 12px 15px; overflow-wrap: anywhere; }
-    article p { white-space: pre-wrap; margin: 0; line-height: 1.45 }
-    article footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; font-size: 11px; color: #e5c4d1 }
-    button, textarea { font: inherit }
-    button { cursor: pointer; border: 0; color: inherit }
-    article button { background: transparent; text-decoration: underline; font-size: 12px; padding: 3px }
-    form { padding: 12px 16px 14px; border-top: 1px solid #593043; display: flex; gap: 9px; align-items: flex-end; background: #2b101e }
-    textarea { flex: 1; min-width: 0; max-height: 140px; resize: none; border: 1px solid #744459; border-radius: 18px; padding: 12px 14px; background: #210b16; color: #fff3f7; font-size: 16px; outline-color: #efadc5 }
-    form button { background: #f2abc5; color: #321020; border-radius: 18px; padding: 12px 17px; font-weight: 700 }
-    form button:disabled { opacity: .45; cursor: default }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yours &amp; Mine</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #210b16; color: #fff3f7 }
+header, form { padding: 16px; background: #321322; display: flex; gap: 10px; align-items: center }
+header { justify-content: space-between; padding-top: max(16px, env(safe-area-inset-top)) }
+h1 { font-size: 24px; margin: 0 }
+small, .meta { color: #d9b4c4 }
+main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px }
+article { background: #472237; border-radius: 16px; padding: 10px 14px; max-width: 85%; align-self: flex-start; overflow-wrap: anywhere }
+article.mine { background: #69314c; align-self: flex-end }
+article p { margin: 4px 0; white-space: pre-wrap }
+.meta { font-size: 12px }
+button { border: 0; border-radius: 18px; background: #f2abc5; color: #321020; padding: 11px 15px; font: inherit; font-weight: 600; cursor: pointer }
+button:disabled { opacity: .5 }
+input, textarea { background: #210b16; color: #fff3f7; border: 1px solid #80516a; border-radius: 14px; padding: 11px; font: inherit }
+textarea { flex: 1; min-width: 0; resize: none; max-height: 120px }
+form { align-items: flex-end; padding-bottom: max(16px, env(safe-area-inset-bottom)) }
+#status { padding: 4px 16px; font-size: 12px; color: #d9b4c4 }
+dialog { background: #321322; color: #fff3f7; border: 1px solid #80516a; border-radius: 18px; width: min(90%, 360px) }
+dialog label { display: grid; gap: 8px; margin: 16px 0 }
+dialog::backdrop { background: #0009 }
+dialog video { width: 100%; max-height: 210px; border-radius: 12px; background: #210b16 }
+meter { width: 100% }
+.media-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 }
+#mediaStatus { font-size: 13px; min-height: 1.5em }
+</style>
 </head>
 <body>
-  <header>
-    <div class="eyebrow">Your conversation space</div>
-    <h1>Yours &amp; Mine</h1>
-    <p>Messages stay on this device. Share them by text.</p>
-  </header>
-  <main id="messages" aria-live="polite"></main>
-  <form id="composer">
-    <textarea id="message" rows="1" placeholder="Write a message…" aria-label="Message"></textarea>
-    <button id="save" type="submit" disabled>Save</button>
-  </form>
-  <script>
-    const list = document.getElementById('messages');
-    const input = document.getElementById('message');
-    const save = document.getElementById('save');
-    const key = 'yours-and-mine-messages-v1';
-    let messages = [];
-    try { messages = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
-    if (!Array.isArray(messages)) messages = [];
-    function persist() {
-      try { localStorage.setItem(key, JSON.stringify(messages)); }
-      catch (_) { alert('Message history could not be saved on this device.'); }
+<header><div><h1>Yours &amp; Mine</h1><small id="identity"></small></div><button id="settings" type="button">Settings</button></header>
+<main id="messages" aria-live="polite"></main>
+<div id="status" role="status">Connecting…</div>
+<form id="composer"><textarea id="body" rows="1" maxlength="4000" placeholder="Write a message…" aria-label="Message"></textarea><button id="send" disabled>Send</button></form>
+<dialog id="preferences">
+  <h2>Chat settings</h2>
+  <p>Choose the name shown beside your messages.</p>
+  <label>Your name <input id="name" maxlength="50" autocomplete="nickname"></label>
+  <h3>Camera and microphone</h3>
+  <p><small>Test your devices here. Access stops when you close settings.</small></p>
+  <div class="media-row"><span>Camera</span><button id="camera" type="button">Enable</button></div>
+  <video id="preview" autoplay muted playsinline hidden></video>
+  <div class="media-row"><span>Microphone</span><button id="microphone" type="button">Enable</button></div>
+  <meter id="level" min="0" max="1" value="0" aria-label="Microphone level" hidden></meter>
+  <p id="mediaStatus" role="status"></p>
+  <button id="saveName" type="button">Save and close</button>
+  <button id="closeSettings" type="button">Close</button>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const localMode = location.protocol === 'file:';
+const nameStore = localMode ? localStorage : sessionStorage;
+let name = nameStore.getItem('chat-name') || '';
+function localMessages() {
+  const saved = localStorage.getItem('yours-and-mine-chat-v2');
+  if (saved) return JSON.parse(saved);
+  const old = JSON.parse(localStorage.getItem('yours-and-mine-messages-v1') || '[]');
+  const migrated = Array.isArray(old) ? old.map((m, i) => ({
+    id:i + 1, sender:'You', body:m.text || '', created_at:m.date || new Date().toISOString()
+  })) : [];
+  localStorage.setItem('yours-and-mine-chat-v2', JSON.stringify(migrated));
+  return migrated;
+}
+async function chatFetch(path, options = {}) {
+  if (!localMode) return fetch(path, options);
+  const messages = localMessages();
+  if (options.method === 'POST') {
+    const data = JSON.parse(options.body);
+    messages.push({id:(messages.length ? messages[messages.length - 1].id : 0) + 1, sender:data.sender,
+      body:data.body, created_at:new Date().toISOString()});
+    localStorage.setItem('yours-and-mine-chat-v2', JSON.stringify(messages));
+    return {ok:true};
+  }
+  const after = Number(new URLSearchParams(path.split('?')[1]).get('after') || 0);
+  return {ok:true, json:async () => messages.filter(m => m.id > after)};
+}
+let cursor = 0;
+let loading = false;
+let sending = false;
+function updateIdentity() {
+  $('identity').textContent = name ? 'Messaging as ' + name : 'Choose your name to start';
+  $('send').disabled = !name || !$('body').value.trim() || sending;
+}
+function openSettings() {
+  $('name').value = name;
+  if (!$('preferences').open) $('preferences').showModal();
+  $('name').focus();
+}
+$('settings').onclick = openSettings;
+$('closeSettings').onclick = () => $('preferences').close();
+
+const streams = {camera:null, microphone:null};
+const pending = {camera:false, microphone:false};
+let mediaGeneration = 0;
+let audioContext = null;
+let meterFrame = 0;
+function stopDevice(kind) {
+  if (streams[kind]) streams[kind].getTracks().forEach(track => track.stop());
+  streams[kind] = null;
+  $(kind).textContent = 'Enable';
+  if (kind === 'camera') {
+    $('preview').srcObject = null;
+    $('preview').hidden = true;
+  } else {
+    cancelAnimationFrame(meterFrame);
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+    $('level').value = 0;
+    $('level').hidden = true;
+  }
+}
+function stopMedia() {
+  mediaGeneration++;
+  stopDevice('camera');
+  stopDevice('microphone');
+  $('mediaStatus').textContent = '';
+}
+async function toggleDevice(kind) {
+  if (pending[kind]) return;
+  if (streams[kind]) { stopDevice(kind); $('mediaStatus').textContent = 'Device stopped.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('mediaStatus').textContent = 'Camera and microphone access is unavailable in this browser or context.';
+    return;
+  }
+  pending[kind] = true;
+  $(kind).disabled = true;
+  const generation = mediaGeneration;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(
+      kind === 'camera' ? {video:true, audio:false} : {video:false, audio:true}
+    );
+    if (generation !== mediaGeneration || !$('preferences').open) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
     }
-    function render() {
-      list.replaceChildren();
-      if (!messages.length) {
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        const title = document.createElement('strong');
-        title.textContent = 'Start a conversation';
-        empty.append(title, 'Write a message below, then tap Share to send it through Messages.');
-        list.append(empty);
+    streams[kind] = stream;
+    $(kind).textContent = 'Disable';
+    if (kind === 'camera') {
+      $('preview').srcObject = stream;
+      $('preview').hidden = false;
+      $('preview').play().catch(() => {});
+    } else {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        try {
+          audioContext = new AudioContextClass();
+          const analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          audioContext.createMediaStreamSource(stream).connect(analyser);
+          const samples = new Uint8Array(analyser.fftSize);
+          $('level').hidden = false;
+          const measure = () => {
+            analyser.getByteTimeDomainData(samples);
+            let peak = 0;
+            for (const sample of samples) peak = Math.max(peak, Math.abs(sample - 128) / 128);
+            $('level').value = peak;
+            meterFrame = requestAnimationFrame(measure);
+          };
+          audioContext.resume().catch(() => {});
+          measure();
+        } catch (_) { $('level').hidden = true; }
       }
-      messages.forEach(item => {
-        const bubble = document.createElement('article');
-        const body = document.createElement('p');
-        body.textContent = item.text;
-        const footer = document.createElement('footer');
-        const time = document.createElement('span');
-        time.textContent = new Date(item.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-        const share = document.createElement('button');
-        share.type = 'button';
-        share.textContent = 'Share by SMS';
-        share.addEventListener('click', () => { location.href = 'sms:&body=' + encodeURIComponent(item.text); });
-        footer.append(time, share);
-        bubble.append(body, footer);
-        list.append(bubble);
-      });
-      list.scrollTop = list.scrollHeight;
     }
-    input.addEventListener('input', () => {
-      save.disabled = !input.value.trim();
-      input.style.height = 'auto';
-      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    stream.getTracks().forEach(track => {
+      track.onended = () => { stopDevice(kind); $('mediaStatus').textContent = 'Device access ended.'; };
     });
-    document.getElementById('composer').addEventListener('submit', event => {
-      event.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      messages.push({ text, date: new Date().toISOString() });
-      persist();
-      input.value = '';
-      input.style.height = '';
-      save.disabled = true;
-      render();
+    $('mediaStatus').textContent = (kind === 'camera' ? 'Camera' : 'Microphone') + ' is enabled for testing.';
+  } catch (error) {
+    $('mediaStatus').textContent = error.name === 'NotAllowedError'
+      ? 'Access was denied. Check this app or website’s camera and microphone permissions.'
+      : 'Could not start the device. Check that it is available and try again.';
+  } finally {
+    pending[kind] = false;
+    $(kind).disabled = false;
+  }
+}
+$('camera').onclick = () => toggleDevice('camera');
+$('microphone').onclick = () => toggleDevice('microphone');
+$('preferences').addEventListener('close', stopMedia);
+window.addEventListener('pagehide', stopMedia);
+$('saveName').onclick = () => {
+  const value = $('name').value.trim();
+  if (!value) { $('name').focus(); return; }
+  name = value;
+  nameStore.setItem('chat-name', name);
+  $('preferences').close();
+  for (const article of $('messages').querySelectorAll('article')) {
+    article.classList.toggle('mine', article.dataset.sender === name);
+  }
+  updateIdentity();
+};
+function appendMessage(message) {
+  const article = document.createElement('article');
+  article.dataset.sender = message.sender;
+  article.classList.toggle('mine', message.sender === name);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = message.sender + ' · ' + new Date(message.created_at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const body = document.createElement('p');
+  body.textContent = message.body;
+  article.append(meta, body);
+  $('messages').append(article);
+}
+async function refresh() {
+  if (loading) return;
+  loading = true;
+  try {
+    let more;
+    do {
+      const response = await chatFetch('/messages?after=' + cursor, {cache:'no-store'});
+      if (!response.ok) throw new Error();
+      const rows = await response.json();
+      const nearBottom = $('messages').scrollHeight - $('messages').scrollTop - $('messages').clientHeight < 80;
+      rows.forEach(row => { if (row.id > cursor) { appendMessage(row); cursor = row.id; } });
+      if (nearBottom) $('messages').scrollTop = $('messages').scrollHeight;
+      more = rows.length === 500;
+    } while (more);
+    $('status').textContent = localMode ? 'Local only · shared sync unavailable' : 'Connected';
+  } catch (_) { $('status').textContent = 'Connection unavailable. Retrying…'; }
+  finally { loading = false; }
+}
+$('body').addEventListener('input', updateIdentity);
+$('composer').onsubmit = async event => {
+  event.preventDefault();
+  if (!name) { openSettings(); return; }
+  const body = $('body').value.trim();
+  if (!body || sending) return;
+  sending = true;
+  updateIdentity();
+  try {
+    const response = await chatFetch('/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sender:name, body})
     });
-    render();
-  </script>
+    if (!response.ok) throw new Error();
+    $('body').value = '';
+    await refresh();
+  } catch (_) { $('status').textContent = 'Message could not be sent. Please try again.'; }
+  finally { sending = false; updateIdentity(); }
+};
+updateIdentity();
+refresh();
+setInterval(refresh, 2000);
+if (!name) openSettings();
+</script>
 </body>
 </html>
