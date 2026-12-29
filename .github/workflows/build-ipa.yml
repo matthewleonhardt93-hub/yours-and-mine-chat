@@ -7,46 +7,13 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-26-intel
 
-      - name: Copy root index.html into iOS bundle
-        run: |
-          if [ -f index.html ]; then
-            cp index.html ios/YoursAndMine/index.html
-          fi
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        working-directory: ios
-        run: xcodegen generate
-
-      - name: Build unsigned ARM64 iOS app
-        working-directory: ios
-        run: |
-          xcodebuild build \
-            -project YoursAndMine.xcodeproj \
-            -scheme YoursAndMine \
-            -configuration Release \
-            -sdk iphoneos \
-            ARCHS=arm64 \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Package IPA for Sideloadly
-        run: |
-          mkdir -p Payload
-          cp -r ios/build/Build/Products/Release-iphoneos/YoursAndMine.app Payload/
-          zip -r YoursAndMine.ipa Payload
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: YoursAndMine-IPA
-          path: YoursAndMine.ipa
+  fallback-build:
+    needs: build-ipa
+    if: ${{ always() && !cancelled() && needs.build-ipa.result != 'success' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-26
