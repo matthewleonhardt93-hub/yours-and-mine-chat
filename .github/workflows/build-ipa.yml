@@ -13,7 +13,7 @@ jobs:
   build-ipa:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15
+      runner: macos-15-intel
 
   fallback-build:
     needs: build-ipa
