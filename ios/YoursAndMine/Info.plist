@@ -32,8 +32,10 @@
     </array>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Share photos and set couple avatars inside Yours &amp; Mine.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Preview your camera in chat settings.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Record voice notes to send to your partner.</string>
+    <string>Test your microphone in chat settings.</string>
     <key>UIUserInterfaceStyle</key>
     <string>Dark</string>
 </dict>
