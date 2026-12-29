@@ -9,11 +9,11 @@ jobs:
   build-ipa:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-26-intel
+      runner: macos-26
 
   fallback-build:
     needs: build-ipa
     if: ${{ always() && !cancelled() && needs.build-ipa.result != 'success' }}
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-26
+      runner: macos-26-intel
