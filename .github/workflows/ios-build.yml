@@ -1,0 +1,61 @@
+name: Reusable iOS build
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        required: true
+        type: string
+
+jobs:
+  build-ipa:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Copy root index.html into iOS bundle
+        run: |
+          if [ -f index.html ]; then
+            cp index.html ios/YoursAndMine/index.html
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned ARM64 iOS app
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project YoursAndMine.xcodeproj \
+            -scheme YoursAndMine \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA for Sideloadly
+        run: |
+          set -euo pipefail
+          app=ios/build/Build/Products/Release-iphoneos/YoursAndMine.app
+          test -f "$app/Info.plist"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          lipo -verify_arch arm64 "$app/$executable"
+          mkdir -p Payload
+          cp -R "$app" Payload/
+          zip -r YoursAndMine.ipa Payload
+          unzip -t YoursAndMine.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YoursAndMine-IPA
+          path: YoursAndMine.ipa
+          if-no-files-found: error
